@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WAS Company — Competitiveness Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0eeea;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #5a5a55;
+    --text3: #9a9a94;
+    --green: #2d7a3a;
+    --green-bg: #e8f5eb;
+    --amber: #8a5c00;
+    --amber-bg: #fff4d6;
+    --red: #a32020;
+    --red-bg: #fdeaea;
+    --accent: #1a3a6b;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --surface: #1e1e1c;
+      --surface2: #252523;
+      --border: rgba(255,255,255,0.10);
+      --border-strong: rgba(255,255,255,0.20);
+      --text: #e8e8e2;
+      --text2: #a8a8a0;
+      --text3: #686864;
+      --green: #5ec96e;
+      --green-bg: #0d2e12;
+      --amber: #f0b84a;
+      --amber-bg: #2a1e00;
+      --red: #f07070;
+      --red-bg: #2e0a0a;
+      --accent: #2a4f8a;
+    }
+  }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1.5rem 4rem; }
+  .container { max-width: 960px; margin: 0 auto; }
+
+  .logo-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; padding: 5px 12px; border-radius: 20px; margin-bottom: 10px; }
+  .header h1 { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; line-height: 1.2; }
+  .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .header p { font-size: 14px; color: var(--text2); margin-top: 6px; max-width: 560px; }
+  .notice { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: var(--amber-bg); color: var(--amber); padding: 6px 14px; border-radius: 20px; font-weight: 500; white-space: nowrap; align-self: flex-start; margin-top: 4px; }
+
+  .info-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 1.5rem; }
+  .info-card h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); margin-bottom: 10px; }
+  .info-card p { font-size: 13px; color: var(--text2); line-height: 1.7; }
+  .info-card strong { color: var(--text); font-weight: 600; }
+  .weights { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--border); }
+  .w-chip { font-size: 12px; padding: 4px 12px; border-radius: 20px; background: var(--surface2); color: var(--text2); border: 0.5px solid var(--border); }
+
+  .score-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+  .score-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+  .score-card.main { background: var(--accent); border-color: transparent; }
+  .sc-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+  .score-card.main .sc-label { color: rgba(255,255,255,0.6); }
+  .sc-val { font-size: 32px; font-weight: 700; color: var(--text); line-height: 1; }
+  .score-card.main .sc-val { color: #fff; }
+  .sc-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .score-card.main .sc-sub { color: rgba(255,255,255,0.6); }
+  .sc-bar { height: 5px; background: rgba(0,0,0,0.08); border-radius: 3px; margin-top: 12px; overflow: hidden; }
+  .score-card.main .sc-bar { background: rgba(255,255,255,0.2); }
+  .sc-fill { height: 5px; border-radius: 3px; }
+
+  .perspective { margin-bottom: 2rem; }
+  .perspective-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .perspective-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .perspective-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text2); }
+  .perspective-line { flex: 1; height: 0.5px; background: var(--border); }
+  .perspective-score { font-size: 12px; color: var(--text3); }
+
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kpi-grid .full { grid-column: span 2; }
+
+  .kpi-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; cursor: pointer; }
+  .kpi-card:hover { border-color: var(--border-strong); box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .kpi-card.open { border-color: var(--border-strong); }
+
+  .kpi-top { padding: 16px 18px 14px; }
+  .kpi-row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .kpi-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+  .badge-pending { background: var(--surface2); color: var(--text3); border: 0.5px solid var(--border); }
+
+  .kpi-target-big { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; margin: 6px 0 2px; }
+  .kpi-target-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); margin-bottom: 2px; }
+  .kpi-formula-short { font-size: 12px; color: var(--text3); margin-top: 4px; font-style: italic; }
+
+  .kpi-hint { font-size: 11px; color: var(--text3); margin-top: 10px; display: flex; align-items: center; gap: 4px; }
+  .chevron { display: inline-block; transition: transform 0.25s; }
+  .kpi-card.open .chevron { transform: rotate(180deg); }
+
+  .kpi-expanded { display: none; border-top: 0.5px solid var(--border); }
+  .kpi-card.open .kpi-expanded { display: block; }
+
+  .formula-box { background: var(--surface2); padding: 12px 18px; font-size: 12px; color: var(--text2); line-height: 1.7; }
+  .formula-box strong { color: var(--text); font-weight: 600; }
+
+  .chart-area { padding: 14px 18px 16px; }
+  .chart-label { font-size: 11px; color: var(--text3); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  .milestone-list { list-style: none; padding: 12px 18px 14px; }
+  .milestone-list li { font-size: 12px; color: var(--text2); padding: 5px 0; border-bottom: 0.5px solid var(--border); display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
+  .milestone-list li:last-child { border-bottom: none; }
+  .ms-num { font-weight: 700; color: var(--text); min-width: 20px; }
+
+  @media (max-width: 600px) {
+    .score-grid { grid-template-columns: 1fr 1fr; }
+    .score-card.main { grid-column: span 2; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-grid .full { grid-column: span 1; }
+    body { padding: 1rem 1rem 3rem; }
+    .header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header-row">
+    <div>
+      <div class="logo-pill">WAS Co. · Worldwide Accountability Solutions</div>
+      <h1>Competitiveness Dashboard</h1>
+      <p>Balanced Scorecard · 10 KPIs · Estrategia de internacionalización EE.UU. · Haz clic en cualquier KPI para ver fórmula, objetivo y milestones</p>
+    </div>
+    <div class="notice">⚠ Sin datos reales aún — objetivos Year 1</div>
+  </div>
+
+  <div class="info-card">
+    <h3>Cómo se calcula el score general</h3>
+    <p>
+      <strong>Score</strong> = (Financiero × 35%) + (Cliente × 25%) + (Proceso Interno × 25%) + (Aprendizaje × 15%)<br>
+      Los pesos reflejan las prioridades de una estrategia de entrada: viabilidad financiera y ejecución operativa son los factores más críticos en el corto plazo.<br>
+      <span style="color:var(--text3);font-size:12px;">El score se actualizará con datos reales al cierre de cada trimestre operativo.</span>
+    </p>
+    <div class="weights">
+      <span class="w-chip">Financiero 35%</span>
+      <span class="w-chip">Cliente 25%</span>
+      <span class="w-chip">Proceso interno 25%</span>
+      <span class="w-chip">Aprendizaje & crecimiento 15%</span>
+    </div>
+  </div>
+
+  <div class="score-grid">
+    <div class="score-card main">
+      <div class="sc-label">Score general</div>
+      <div class="sc-val">— <span style="font-size:18px;font-weight:400;opacity:0.6">/100</span></div>
+      <div class="sc-sub">Se calcula al ingresar datos reales</div>
+      <div class="sc-bar"><div class="sc-fill" style="width:0%;background:rgba(255,255,255,0.8);"></div></div>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">Perspectiva</div>
+      <div class="sc-val" style="font-size:18px;color:var(--text2);">Financiero</div>
+      <div class="sc-sub">Peso: 35%</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">Perspectiva</div>
+      <div class="sc-val" style="font-size:18px;color:var(--text2);">Cliente</div>
+      <div class="sc-sub">Peso: 25%</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">KPIs totales</div>
+      <div class="sc-val">10</div>
+      <div class="sc-sub">4 perspectivas</div>
+    </div>
+  </div>
+
+  <!-- FINANCIERO -->
+  <div class="perspective">
+    <div class="perspective-header">
+      <div class="perspective-dot" style="background:#1a5fa8;"></div>
+      <span class="perspective-title">Financiero</span>
+      <div class="perspective-line"></div>
+      <span class="perspective-score">35% del score · 4 KPIs</span>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card" onclick="toggle(this,'rg')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Revenue Growth</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">≥ 20%</div>
+          <div class="kpi-formula-short">trimestral, post-ASTM</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="rg">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> ((Ingresos actuales − Ingresos período anterior) / Ingresos período anterior) × 100<br><br>
+            <strong>¿Por qué 20%?</strong> Refleja la tasa mínima necesaria para cubrir costos de expansión y demostrar tracción a inversores durante la fase de partnership. La meta real se activa una vez obtenida la certificación ASTM C1157 y firmados los primeros contratos comerciales.
+          </div>
+          <div class="chart-area">
+            <div class="chart-label">Trayectoria objetivo Year 1 → Year 3</div>
+            <div class="chart-wrap" style="height:160px;"><canvas id="c_rg" role="img" aria-label="Objetivo de revenue growth: Q1 0%, Q2 5%, Q3 12%, Q4 20%, Year 2 35%, Year 3 50%">Trayectoria objetivo revenue growth</canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card" onclick="toggle(this,'ms')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Market Share</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo post-ASTM</div>
+          <div class="kpi-target-big">≥ 0.5%</div>
+          <div class="kpi-formula-short">mercado cementero EE.UU.</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="ms">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> (Volumen de ventas WAS / Volumen total del mercado meta EE.UU.) × 100<br><br>
+            <strong>¿Por qué 0.5%?</strong> El mercado cementero de EE.UU. produce ~90 millones de toneladas anuales. Un 0.5% equivale a ~450,000 ton, alcanzable desde 2–3 plantas partner en Texas. Este KPI solo se puede medir una vez obtenida la certificación ASTM C1157 — sin ella, la venta en proyectos regulados no es legal.
+          </div>
+          <div class="chart-area">
+            <div class="chart-label">Proyección de penetración por fase</div>
+            <div class="chart-wrap" style="height:160px;"><canvas id="c_ms" role="img" aria-label="Proyección market share: Partnership 0.1-0.3%, WOS 0.5%+">Proyección market share por fase</canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card" onclick="toggle(this,'eb')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">EBITDA Margin</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1 → Year 3</div>
+          <div class="kpi-target-big">15–20%</div>
+          <div class="kpi-formula-short">breakeven como umbral mínimo</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="eb">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> (EBITDA / Ingresos totales) × 100<br>
+            EBITDA = Ingresos − COGS − OpEx (sin depreciación, amortización, intereses ni impuestos)<br><br>
+            <strong>¿Por qué 15–20%?</strong> El margen EBITDA promedio del sector cementero en EE.UU. es ~20–25%. WAS debería acercarse a ese rango en Year 3 (fase WOS). En Year 1, el objetivo mínimo es breakeven dado el alto costo de certificación y establecimiento.
+          </div>
+          <div class="chart-area">
+            <div class="chart-label">Trayectoria objetivo EBITDA margin</div>
+            <div class="chart-wrap" style="height:160px;"><canvas id="c_eb" role="img" aria-label="Objetivo EBITDA: Year 1 breakeven, Year 2 8%, Year 3 15-20%">Trayectoria objetivo EBITDA margin</canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card" onclick="toggle(this,'fx')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">FX Sensitivity</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo de exposición</div>
+          <div class="kpi-target-big">&lt; 5%</div>
+          <div class="kpi-formula-short">impacto en margen ante mov. 10% USD/MXN</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y escenarios</div>
+        </div>
+        <div class="kpi-expanded" id="fx">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> % de variación en margen operativo ante un movimiento del 10% en el tipo de cambio USD/MXN<br><br>
+            <strong>¿Por qué &lt;5%?</strong> WAS actualmente incurre costos en USD (operaciones EE.UU.) pero parte de sus ingresos son en MXN. Una apreciación del dólar deteriora márgenes. La meta de &lt;5% de impacto implica implementar cobertura cambiaria (hedging) o equilibrar la base de costos e ingresos en USD conforme crece la operación en EE.UU.
+          </div>
+          <div class="chart-area">
+            <div class="chart-label">Impacto en margen por escenario de tipo de cambio</div>
+            <div class="chart-wrap" style="height:160px;"><canvas id="c_fx" role="img" aria-label="FX impact scenarios sin hedging vs con hedging">Escenarios FX con y sin cobertura</canvas></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CLIENTE -->
+  <div class="perspective">
+    <div class="perspective-header">
+      <div class="perspective-dot" style="background:#1D9E75;"></div>
+      <span class="perspective-title">Cliente</span>
+      <div class="perspective-line"></div>
+      <span class="perspective-score">25% del score · 3 KPIs</span>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card" onclick="toggle(this,'nps')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">NPS</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">≥ 40</div>
+          <div class="kpi-formula-short">escala −100 a +100</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="nps">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> % Promotores (score 9–10) − % Detractores (score 0–6)<br>
+            Aplicado mediante encuesta a socios piloto B2B y clientes en negociación activa.<br><br>
+            <strong>¿Por qué ≥40?</strong> Un NPS de 40 se considera "excelente" en sectores industriales B2B. Para WAS, que entra sin historial en el mercado, lograr un NPS ≥40 con los primeros socios es evidencia de que el producto genera valor real y puede traducirse en referencias y contratos adicionales.
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">1.</span> Diseñar encuesta NPS adaptada al contexto B2B industrial (Mes 3)</li>
+            <li><span class="ms-num">2.</span> Aplicar primera ronda a socios piloto al completar primer test de producción (Mes 6)</li>
+            <li><span class="ms-num">3.</span> Medir NPS trimestral a partir de Mes 9 — benchmark interno de satisfacción</li>
+            <li><span class="ms-num">4.</span> Alcanzar NPS ≥40 al cierre de Year 1 como condición para expandir partnerships</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="kpi-card" onclick="toggle(this,'rr')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Retention Rate</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">≥ 85%</div>
+          <div class="kpi-formula-short">clientes / socios activos</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="rr">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> ((Clientes al final del período − Clientes nuevos adquiridos) / Clientes al inicio del período) × 100<br><br>
+            <strong>¿Por qué ≥85%?</strong> En mercados B2B industriales con ciclos de venta largos, perder un cliente implica perder meses de negociación y validación técnica. Un 85% garantiza estabilidad del revenue base mientras se construye nueva cartera.
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">1.</span> Establecer proceso formal de account management para cada socio cementero (Mes 4)</li>
+            <li><span class="ms-num">2.</span> Revisiones de desempeño trimestrales con cada partner (Mes 6 en adelante)</li>
+            <li><span class="ms-num">3.</span> Implementar contrato de suministro con cláusulas de renovación automática (Mes 8)</li>
+            <li><span class="ms-num">4.</span> Medir retention rate por primera vez al cerrar el primer año de operaciones</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="kpi-card full" onclick="toggle(this,'smg')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Served Market Growth</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">≥ 30%</div>
+          <div class="kpi-formula-short">crecimiento anual del mercado atendido</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="smg">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> ((Mercado atendido actual − Mercado atendido período anterior) / Mercado atendido período anterior) × 100<br><br>
+            <strong>¿Por qué ≥30%?</strong> WAS parte de cero en EE.UU. El 30% de crecimiento anual en el mercado atendido se logra firmando los hitos de partnership definidos en el scorecard operativo: 2 socios cementeros + 3 acuerdos de suministro de residuos mineros al cierre de Year 1. Cada nuevo socio amplía directamente el volumen de mercado que WAS puede atender.
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">1.</span> Identificar y contactar socios potenciales: Eagle Materials, Martin Marietta, Summit Materials (Mes 1–3)</li>
+            <li><span class="ms-num">2.</span> Firmar 2 acuerdos de partnership cementero en Texas (Mes 6)</li>
+            <li><span class="ms-num">3.</span> Firmar 3 acuerdos de suministro de residuos mineros (Eagle Ford region) (Mes 9)</li>
+            <li><span class="ms-num">4.</span> Medir Served Market Growth al cierre de Year 1 vs. baseline de arranque</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PROCESO INTERNO -->
+  <div class="perspective">
+    <div class="perspective-header">
+      <div class="perspective-dot" style="background:#D85A30;"></div>
+      <span class="perspective-title">Proceso Interno</span>
+      <div class="perspective-line"></div>
+      <span class="perspective-score">25% del score · 2 KPIs</span>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card" onclick="toggle(this,'ttm')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Time-to-Market</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo — límite máximo</div>
+          <div class="kpi-target-big">≤ 24 m</div>
+          <div class="kpi-formula-short">meses hasta primera venta comercial</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones ASTM</div>
+        </div>
+        <div class="kpi-expanded" id="ttm">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> Meses desde inicio de operaciones / registro de patente en EE.UU. hasta primera venta comercial regulada<br><br>
+            <strong>¿Por qué ≤24 meses?</strong> La certificación ASTM C1157 toma entre 18 y 24 meses y no puede comprimirse significativamente. Sin ella, WAS no puede vender eco-clínker en proyectos de infraestructura regulados en EE.UU. Este KPI es el principal cuello de botella: cada mes de retraso es un mes en que Holcim y Summit profundizan relaciones con los mismos clientes objetivo.
+          </div>
+          <div class="chart-area">
+            <div class="chart-label">Milestones ASTM C1157 — trayectoria objetivo</div>
+            <div class="chart-wrap" style="height:160px;"><canvas id="c_ttm" role="img" aria-label="Objetivo milestones ASTM: Mes 3 15%, Mes 6 30%, Mes 12 50%, Mes 18 80%, Mes 24 100%">Trayectoria objetivo ASTM</canvas></div>
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">M3</span> Iniciar proceso ASTM C1157 — envío de muestras a laboratorio certificado CCRL</li>
+            <li><span class="ms-num">M6</span> Completar pruebas de resistencia y durabilidad (Fase 1)</li>
+            <li><span class="ms-num">M12</span> 50% de milestones completados — documentación técnica lista</li>
+            <li><span class="ms-num">M18</span> Revisión por comité ASTM — correcciones y validación final</li>
+            <li><span class="ms-num">M24</span> Certificación ASTM C1157 obtenida → primera venta comercial</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="kpi-card" onclick="toggle(this,'otd')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">On-Time Delivery</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">≥ 90%</div>
+          <div class="kpi-formula-short">pedidos entregados en fecha</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="otd">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> (Pedidos entregados en la fecha comprometida / Total de pedidos del período) × 100<br><br>
+            <strong>¿Por qué ≥90%?</strong> En el sector cementero, retrasos en entrega generan paros en líneas de producción con costos muy altos. Un 90% es el umbral mínimo que los socios exigirán para mantener contratos. La logística multimodal (BNSF + I-35 + Port of Houston) requiere coordinación precisa desde el inicio.
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">1.</span> Firmar acuerdo logístico con operador BNSF Railway (Mes 3)</li>
+            <li><span class="ms-num">2.</span> Establecer protocolo de despacho y confirmación con cada partner (Mes 5)</li>
+            <li><span class="ms-num">3.</span> Implementar sistema de tracking de pedidos en tiempo real (Mes 6)</li>
+            <li><span class="ms-num">4.</span> Alcanzar ≥90% OTD sostenido por 2 trimestres consecutivos (Year 1)</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- APRENDIZAJE -->
+  <div class="perspective">
+    <div class="perspective-header">
+      <div class="perspective-dot" style="background:#7F77DD;"></div>
+      <span class="perspective-title">Aprendizaje y Crecimiento</span>
+      <div class="perspective-line"></div>
+      <span class="perspective-score">15% del score · 2 KPIs</span>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card" onclick="toggle(this,'ee')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Employee Engagement</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">≥ 75</div>
+          <div class="kpi-formula-short">escala 0–100 (Gallup Q12)</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="ee">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> Resultado de encuesta interna trimestral en escala 0–100 (metodología Gallup Q12)<br>
+            Dimensiones: claridad de rol, reconocimiento, desarrollo profesional, alineación con misión.<br><br>
+            <strong>¿Por qué ≥75?</strong> La expansión internacional genera incertidumbre en el equipo. Un score de 75 asegura que el talento clave permanece comprometido y alineado con la estrategia de entrada a EE.UU. Debajo de 70 aumenta el riesgo de rotación en posiciones técnicas críticas.
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">1.</span> Implementar encuesta Gallup Q12 como herramienta trimestral (Mes 1)</li>
+            <li><span class="ms-num">2.</span> Comunicar plan de expansión EE.UU. a todo el equipo con claridad de roles (Mes 2)</li>
+            <li><span class="ms-num">3.</span> Plan de desarrollo profesional para equipo técnico involucrado en ASTM (Mes 3)</li>
+            <li><span class="ms-num">4.</span> Medir y reportar engagement score trimestralmente al board</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="kpi-card" onclick="toggle(this,'ii')">
+        <div class="kpi-top">
+          <div class="kpi-row1"><span class="kpi-name">Innovation Index</span><span class="badge badge-pending">Sin datos</span></div>
+          <div class="kpi-target-label">Objetivo Year 1</div>
+          <div class="kpi-target-big">100%</div>
+          <div class="kpi-formula-short">5 hitos de innovación completados</div>
+          <div class="kpi-hint"><span class="chevron">▾</span> Ver fórmula y milestones</div>
+        </div>
+        <div class="kpi-expanded" id="ii">
+          <div class="formula-box">
+            <strong>Fórmula:</strong> (Pilotos completados + Patentes en proceso + Publicaciones técnicas) / Meta anual × 100<br>
+            Meta Year 1 = 5 componentes totales: 3 pilotos de producción + 1 patente EE.UU. + 1 publicación de industria<br><br>
+            <strong>¿Por qué estos 5 hitos?</strong> Los pilotos generan datos para la certificación ASTM. La patente protege la tecnología antes de cualquier actividad comercial pública (sistema first-to-file en EE.UU.). La publicación posiciona a WAS como referente técnico ante compradores industriales que investigan proveedores en línea.
+          </div>
+          <ul class="milestone-list">
+            <li><span class="ms-num">1.</span> Piloto 1 — integración de eco-clínker en planta partner (Mes 6)</li>
+            <li><span class="ms-num">2.</span> Presentar solicitud de patente EE.UU. (sistema first-to-file) (Mes 4)</li>
+            <li><span class="ms-num">3.</span> Piloto 2 — segunda planta, datos de escalabilidad (Mes 9)</li>
+            <li><span class="ms-num">4.</span> Publicar artículo técnico en revista de construcción sostenible (Mes 10)</li>
+            <li><span class="ms-num">5.</span> Piloto 3 — validación de datos para submission ASTM (Mes 12)</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <p style="font-size:11px;color:var(--text3);text-align:center;margin-top:2rem;">WAS Company · Competitiveness Dashboard · Objetivos Year 1 — EE.UU. Entry Strategy · Los valores se actualizan con datos reales al cierre de cada período operativo</p>
+
+</div>
+
+<script>
+function toggle(card, id) {
+  card.classList.toggle('open');
+  var el = document.getElementById(id);
+  if (card.classList.contains('open') && !el.dataset.drawn) {
+    el.dataset.drawn = '1';
+    var canvas = el.querySelector('canvas');
+    if (canvas) drawChart(canvas.id);
+  }
+}
+
+var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+var grid = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+var tick = isDark ? '#888' : '#999';
+
+var defs = {
+  c_rg: {
+    labels: ['Q1','Q2','Q3','Q4','Year 2','Year 3'],
+    data: [0, 5, 12, 20, 35, 50],
+    color: '#EF9F27', label: 'Objetivo Revenue Growth %', type: 'line',
+    note: 'Proyección objetivo — sin datos reales aún'
+  },
+  c_ms: {
+    labels: ['Arranque','Partnership Y1','Partnership Y2','WOS Y3'],
+    data: [0, 0.1, 0.3, 0.5],
+    color: '#378ADD', label: 'Objetivo Market Share %', type: 'bar'
+  },
+  c_eb: {
+    labels: ['Year 1','Year 2','Year 3'],
+    data: [0, 8, 17],
+    color: '#1D9E75', label: 'Objetivo EBITDA Margin %', type: 'line',
+    target: 15, tLabel: 'Meta mínima 15%'
+  },
+  c_fx: {
+    labels: ['Sin hedging\nUSD+10%','Sin hedging\nUSD+5%','Neutral','Con hedging\nUSD+5%','Con hedging\nUSD+10%'],
+    data: [-9, -4.5, 0, -1.5, -3],
+    color: '#D85A30', label: 'Impacto en margen %', type: 'bar'
+  },
+  c_ttm: {
+    labels: ['M3','M6','M9','M12','M18','M24'],
+    data: [15, 30, 40, 50, 80, 100],
+    color: '#E24B4A', label: '% Milestones ASTM completados', type: 'line',
+    target: 100, tLabel: 'Meta 100% = certificación'
+  }
+};
+
+function drawChart(id) {
+  var d = defs[id];
+  if (!d) return;
+  var canvas = document.getElementById(id);
+  if (!canvas) return;
+  var datasets = [{
+    label: d.label,
+    data: d.data,
+    borderColor: d.color,
+    backgroundColor: d.type === 'bar'
+      ? d.data.map(function(v){ return v < 0 ? '#E24B4A88' : d.color + '88'; })
+      : d.color + '18',
+    borderWidth: d.type === 'line' ? 2 : 0,
+    pointRadius: d.type === 'line' ? 4 : 0,
+    pointBackgroundColor: d.color,
+    fill: d.type === 'line',
+    tension: 0.35
+  }];
+  if (d.target !== undefined) {
+    datasets.push({
+      label: d.tLabel,
+      data: d.labels.map(function(){ return d.target; }),
+      borderColor: isDark ? '#555' : '#bbb',
+      borderDash: [5, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false
+    });
+  }
+  new Chart(canvas, {
+    type: d.type || 'line',
+    data: { labels: d.labels, datasets: datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: d.target !== undefined,
+          labels: { font:{ size:11 }, color: tick, boxWidth:10, padding:8 }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx){ return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1); }
+          }
+        }
+      },
+      scales: {
+        x: { grid:{ color: grid }, ticks:{ color: tick, font:{ size:10 }, maxRotation: 30 } },
+        y: { grid:{ color: grid }, ticks:{ color: tick, font:{ size:11 }, callback: function(v){ return v.toFixed(0); } } }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
